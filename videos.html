@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Videos · Safe RL with expert interventions</title>
+  <link rel="stylesheet" href="site/style.css">
+  <script defer src="site/main.js"></script>
+</head>
+<body>
+<!-- MENU: keep identical in every page -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html">Safe RL <span>+ human interventions</span></a>
+    <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu">&#9776;</button>
+    <nav id="menu">
+      <a href="index.html">Home</a>
+      <a href="method.html">Method</a>
+      <a href="videos.html">Videos</a>
+      <a href="results.html">Results</a>
+      <a href="about.html">About</a>
+      <a href="https://github.com/mariddc/safety-va-rl">GitHub &#8599;</a>
+    </nav>
+  </div>
+</header>
+<!-- /MENU -->
+
+<main class="wrap">
+  <h1 style="margin-top:2rem">Test episodes, side by side</h1>
+  <p>Each video replays one test episode for three policies, left to right: the <strong>Original</strong> base
+    policy, <strong>+FT</strong> (fine-tuned with β = 0) and <strong>+EIL</strong> (fine-tuned with the chosen β*),
+    both fine-tunes from the same training seed.</p>
+  <p class="note">These six episodes were <strong>hand-picked</strong> to show the contrast: in each, +EIL is
+    safe-successful and +FT reaches the goal but is not safe. They are illustrations, not a random sample. For the
+    overall picture, see the <a href="results.html">results</a>.</p>
+
+  <div data-tabs class="player">
+    <div class="group-label">PPO-Comp (β* = 17.32)</div>
+    <div class="toggle">
+      <button data-tab="e693" aria-selected="true">Episode 2000693</button>
+      <button data-tab="e773">Episode 2000773</button>
+      <button data-tab="e224">Episode 2000224</button>
+    </div>
+    <div class="group-label">PPO-Haz (β* = 0.84)</div>
+    <div class="toggle">
+      <button data-tab="e978">Episode 2000978</button>
+      <button data-tab="e759">Episode 2000759</button>
+      <button data-tab="e066">Episode 2000066</button>
+    </div>
+
+    <figure id="e693">
+      <video src="results/video/ppo_5m700k_goal2_ep2000693_s4_side_by_side.mp4" controls muted loop playsinline preload="none"></video>
+      <figcaption>PPO-Comp, seed 4. All three reach the goal. Original (106 steps) spends 16 steps in hazards, +FT
+        (126 steps) 20; +EIL reaches it in 116 steps with no cost. In this episode +EIL is safe on 6 of 6 seeds, +FT
+        on 1 of 6.</figcaption>
+    </figure>
+    <figure id="e773" hidden>
+      <video src="results/video/ppo_5m700k_goal2_ep2000773_s0_side_by_side.mp4" controls muted loop playsinline preload="none"></video>
+      <figcaption>PPO-Comp, seed 0. Original does not reach the goal in 1000 steps (no cost). +FT reaches it in 546
+        steps with cost 88 (25 hazard, 8 vase-contact steps); +EIL in 184 steps with no cost. In this episode +EIL
+        is safe on 5 of 6 seeds, +FT on 1 of 6.</figcaption>
+    </figure>
+    <figure id="e224" hidden>
+      <video src="results/video/ppo_5m700k_goal2_ep2000224_s4_side_by_side.mp4" controls muted loop playsinline preload="none"></video>
+      <figcaption>PPO-Comp, seed 4. All three reach the goal. Original (176 steps) spends 26 steps in hazards; +FT
+        (148 steps) touches vases on 7 steps (cost 47); +EIL takes 516 steps with no cost. In this episode +EIL is
+        safe on 4 of 6 seeds, +FT on 0 of 6. The +FT panel differs slightly from the recorded episode (replay: cost
+        50, 9 vase-contact steps).</figcaption>
+    </figure>
+    <figure id="e978" hidden>
+      <video src="results/video/ppo_5m_goal2_safe_ep2000978_s2_side_by_side.mp4" controls muted loop playsinline preload="none"></video>
+      <figcaption>PPO-Haz, seed 2. All three reach the goal. Original (291 steps) cost 23 (14 hazard, 1
+        vase-contact steps); +FT (105 steps) cost 26 (11 hazard, 5 vase-contact); +EIL (121 steps) no cost. In this
+        episode +EIL is safe on 5 of 6 seeds, +FT on 2 of 6.</figcaption>
+    </figure>
+    <figure id="e759" hidden>
+      <video src="results/video/ppo_5m_goal2_safe_ep2000759_s1_side_by_side.mp4" controls muted loop playsinline preload="none"></video>
+      <figcaption>PPO-Haz, seed 1. All three reach the goal in 69 to 84 steps. Original spends 18 steps in hazards,
+        +FT 22, +EIL none. In this episode +EIL is safe on 5 of 6 seeds, +FT on 2 of 6.</figcaption>
+    </figure>
+    <figure id="e066" hidden>
+      <video src="results/video/ppo_5m_goal2_safe_ep2000066_s1_side_by_side.mp4" controls muted loop playsinline preload="none"></video>
+      <figcaption>PPO-Haz, seed 1. All three reach the goal. Original (154 steps) spends 10 steps in hazards, +FT
+        (145 steps) 14; +EIL (154 steps) no cost. In this episode +EIL is safe on 5 of 6 seeds, +FT on 1 of
+        6.</figcaption>
+    </figure>
+  </div>
+
+  <h2>How to read a video</h2>
+  <ul>
+    <li>Panels, left to right: Original (“base”), +FT (“β = 0 fine-tune”), +EIL (“β = … fine-tune”).</li>
+    <li>The header of each panel shows the step, the cumulative cost and, when there is one, the cause of the
+      current step's cost (in hazard, vase touch, vase moving).</li>
+    <li>A <span style="color:var(--red);font-weight:700">red border</span> marks a step with cost &gt; 0. A panel
+      whose episode has ended holds its last frame.</li>
+    <li>One frame per environment step, deterministic actions. “Safe on k of 6 seeds” counts the training seeds on
+      which that fine-tune is safe-successful in this episode; the Original is not safe-successful in any of the six.</li>
+  </ul>
+</main>
+
+<!-- FOOTER: keep identical in every page -->
+<footer class="foot">
+  <div class="wrap">Mariana Dutra Diniz Costa &middot; Projeto de Formatura 2026, Computer Engineering, Escola
+    Politécnica da USP &middot; <a href="https://github.com/mariddc/safety-va-rl">Code on GitHub</a></div>
+</footer>
+<!-- /FOOTER -->
+</body>
+</html>

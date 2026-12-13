@@ -46,6 +46,9 @@ cluster/local_*.log
 # Test-episode illustration videos (shown and unlabeled replays) are kept
 !results/video/*.mp4
 !results/video/raw/*.mp4
+# Videos shown on the project website
+!figures/point_goal2_env_demo.mp4
+!figures/intervention_demo_5m700k.mp4
 
 # Sweep runtime artifacts
 **/sweep_trial_*/

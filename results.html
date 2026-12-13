@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Results · Safe RL with expert interventions</title>
+  <link rel="stylesheet" href="site/style.css">
+  <script defer src="site/main.js"></script>
+</head>
+<body>
+<!-- MENU: keep identical in every page -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html">Safe RL <span>+ human interventions</span></a>
+    <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu">&#9776;</button>
+    <nav id="menu">
+      <a href="index.html">Home</a>
+      <a href="method.html">Method</a>
+      <a href="videos.html">Videos</a>
+      <a href="results.html">Results</a>
+      <a href="about.html">About</a>
+      <a href="https://github.com/mariddc/safety-va-rl">GitHub &#8599;</a>
+    </nav>
+  </div>
+</header>
+<!-- /MENU -->
+
+<main class="wrap">
+  <h1 style="margin-top:2rem">Results</h1>
+  <p>Each base policy was fine-tuned with β* (+EIL) and with β = 0 (+FT) on 6 paired training seeds, then evaluated
+    once on <strong>1000 held-out test episodes</strong> with deterministic actions. For each seed we take the
+    difference +EIL − +FT on the same episodes; the interval is the 95% t-interval of the mean difference over the 6
+    seeds.</p>
+
+  <h2>Safe success on the test episodes</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Policy</th><th>Original</th><th>+FT</th><th>+EIL</th><th>Mean EIL − FT</th><th>95% CI (EIL − FT)</th></tr></thead>
+      <tbody>
+        <tr class="win"><td>PPO-Comp</td><td>0.560</td><td>0.576</td><td>0.614</td><td>+0.038</td><td>[+0.007, +0.070]</td></tr>
+        <tr><td>PPO-Haz</td><td>0.849</td><td>0.831</td><td>0.847</td><td>+0.017</td><td>[−0.004, +0.038]</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">+FT and +EIL are means over the 6 seeds. Safe success: goal reached with no cost; for PPO-Comp
+    hazards and vases count, for PPO-Haz only hazards. β* = 17.32 (PPO-Comp) and 0.84 (PPO-Haz). Code names:
+    PPO-Comp = <code>ppo_5m700k_goal2</code>, PPO-Haz = <code>ppo_5m_goal2_safe</code>.</p>
+
+  <h2>Takeaways</h2>
+  <ul class="take">
+    <li class="pos"><strong>PPO-Comp became safer.</strong> The 95% interval of the mean difference, [+0.007, +0.070],
+      lies entirely above 0, the project's rule for calling it an improvement.</li>
+    <li><strong>PPO-Haz: no detectable difference.</strong> The interval [−0.004, +0.038] contains 0.</li>
+    <li><strong>Task success did not drop.</strong> For reaching the goal at all, the 95% interval of +EIL − +FT is
+      [−0.0388, +0.0344] for PPO-Comp and [−0.0165, +0.0355] for PPO-Haz; both contain 0. All policies reach the
+      goal in 95% to 99% of test episodes.</li>
+  </ul>
+
+  <h2>Per seed</h2>
+  <div data-tabs>
+    <div class="toggle">
+      <button data-tab="cmp-comp" aria-selected="true">PPO-Comp</button>
+      <button data-tab="cmp-haz">PPO-Haz</button>
+    </div>
+    <figure id="cmp-comp"><img src="results/final/ppo_5m700k_goal2/compare.png" loading="lazy" alt="Per-seed comparison for PPO-Comp"></figure>
+    <figure id="cmp-haz" hidden><img src="results/final/ppo_5m_goal2_safe/compare.png" loading="lazy" alt="Per-seed comparison for PPO-Haz"></figure>
+    <p class="small">Left: safe success per training seed for +FT (“ref”, blue) and +EIL (“ft”, orange); the dashed
+      line is the original policy. Right: the difference per seed with its bootstrap 95% interval over episodes; the
+      band is the mean difference with its 95% t-interval. Full tables:
+      <a href="https://github.com/mariddc/safety-va-rl/blob/main/results/final/ppo_5m700k_goal2/compare.md">PPO-Comp</a>,
+      <a href="https://github.com/mariddc/safety-va-rl/blob/main/results/final/ppo_5m_goal2_safe/compare.md">PPO-Haz</a>.</p>
+  </div>
+
+  <h2>Conclusion</h2>
+  <ul>
+    <li>An autonomous policy alone is not enough to stay safe in risky scenarios.</li>
+    <li>Operator interventions can be fed back into the policy and make it safer.</li>
+    <li>The effect is still modest, but it opens the way to more operators, repeated cycles of intervention and a
+      layer that negotiates control between the human and the robot.</li>
+  </ul>
+</main>
+
+<!-- FOOTER: keep identical in every page -->
+<footer class="foot">
+  <div class="wrap">Mariana Dutra Diniz Costa &middot; Projeto de Formatura 2026, Computer Engineering, Escola
+    Politécnica da USP &middot; <a href="https://github.com/mariddc/safety-va-rl">Code on GitHub</a></div>
+</footer>
+<!-- /FOOTER -->
+</body>
+</html>

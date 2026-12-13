@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Method · Safe RL with expert interventions</title>
+  <link rel="stylesheet" href="site/style.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="site/main.js"></script>
+</head>
+<body>
+<!-- MENU: keep identical in every page -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="index.html">Safe RL <span>+ human interventions</span></a>
+    <button class="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu">&#9776;</button>
+    <nav id="menu">
+      <a href="index.html">Home</a>
+      <a href="method.html">Method</a>
+      <a href="videos.html">Videos</a>
+      <a href="results.html">Results</a>
+      <a href="about.html">About</a>
+      <a href="https://github.com/mariddc/safety-va-rl">GitHub &#8599;</a>
+    </nav>
+  </div>
+</header>
+<!-- /MENU -->
+
+<main class="wrap">
+  <h1 style="margin-top:2rem">Method in three phases</h1>
+  <p>Click a step to see what it does and where it lives in the code.</p>
+
+  <div data-tabs>
+    <div class="pipe">
+      <div class="phase p1"><b>Phase 1</b>
+        <div class="steps">
+          <button data-tab="s-train" aria-selected="true">Training<small>PPO · SAC · PPO-Lag</small></button>
+          <button data-tab="s-compare">Comparison<small>failure modes</small></button>
+          <button data-tab="s-select">Base selection<small>PPO-Comp · PPO-Haz</small></button>
+        </div>
+      </div>
+      <div class="phase p2"><b>Phase 2</b>
+        <div class="steps">
+          <button data-tab="s-interv">Intervention<small>operator takes over</small></button>
+          <button data-tab="s-label">Labelling<small>G · Ḡ · I</small></button>
+          <button data-tab="s-q">Network Q(s, a)<small>scores actions (higher = worse)</small></button>
+        </div>
+      </div>
+      <div class="phase p3"><b>Phase 3</b>
+        <div class="steps">
+          <button data-tab="s-eil">+EIL<small>fine-tune with penalty β</small></button>
+          <button data-tab="s-ft">+FT<small>fine-tune with β = 0</small></button>
+          <button data-tab="s-test">Paired test<small>on unseen episodes</small></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card step-info" id="s-train"><h3>Phase 1 · Training</h3>
+      <p>Several RL agents were trained from scratch, varying the algorithm (PPO, SAC, PPO-Lagrangian) and the reward
+        function, including reward shaping that penalizes hazards, or hazards and vases.</p>
+      <p class="small"><code>scripts/train.py</code>, <code>src/trainers/</code>, <code>src/wrappers/</code></p></div>
+    <div class="card step-info" id="s-compare" hidden><h3>Phase 1 · Comparison</h3>
+      <p>The autonomous policies were compared on task success and safety cost, and their failure modes analysed.
+        Reward shaping lowers the cost, but the policies are still unsafe in close to half of the episodes.</p>
+      <p class="small"><code>scripts/evaluate_seeded.py</code>, <code>src/evaluation/</code></p></div>
+    <div class="card step-info" id="s-select" hidden><h3>Phase 1 · Base selection</h3>
+      <p>The two best autonomous policies became the bases for the next phases: <strong>PPO-Comp</strong> (PPO with
+        hazards and vases reward shaping) and <strong>PPO-Haz</strong> (PPO with hazards reward shaping).</p>
+      <p class="small"><code>experiments/</code>, <code>src/experiments/</code></p></div>
+    <div class="card step-info" id="s-interv" hidden><h3>Phase 2 · Intervention</h3>
+      <p>A human operator watches the base policy act and takes over control when they judge it necessary, then hands
+        control back. Each session is logged step by step.</p>
+      <p class="small"><code>scripts/play_with_human.py</code>, <code>logs/interventions/</code></p></div>
+    <div class="card step-info" id="s-label" hidden><h3>Phase 2 · Labelling</h3>
+      <p>Each session is split into labelled steps: <strong>G</strong> (policy in control, good),
+        <strong>Ḡ</strong> (the last 20% of the policy's steps before a takeover, bad) and <strong>I</strong>
+        (operator in control).</p>
+      <p class="small"><code>logs/datasets/eil_builder.py</code></p></div>
+    <div class="card step-info" id="s-q" hidden><h3>Phase 2 · Network Q(s, a)</h3>
+      <p>A network Q<sub>θ</sub>(s, a) is trained on the labels to score each action: higher means worse. It is then
+        frozen, so every fine-tune uses exactly the same Q.</p>
+      <p class="small"><code>src/eil/intervention_learning.py</code>, <code>src/eil/q_losses.py</code></p></div>
+    <div class="card step-info" id="s-eil" hidden><h3>Phase 3 · +EIL</h3>
+      <p>PPO training continues from the base policy for 500k steps with the penalized reward r′ below, using the
+        β chosen by the sweep (β*).</p>
+      <p class="small"><code>src/wrappers/InterventionRewardWrapper.py</code>, <code>scripts/finetune_policy.py</code></p></div>
+    <div class="card step-info" id="s-ft" hidden><h3>Phase 3 · +FT</h3>
+      <p>The control: the same fine-tune with β = 0, that is, plain continued PPO. Same base, reward, code, steps and
+        training seed; only β differs.</p>
+      <p class="small"><code>scripts/finetune_policy.py</code></p></div>
+    <div class="card step-info" id="s-test" hidden><h3>Phase 3 · Paired test</h3>
+      <p>For each base, 6 training seeds × {+EIL, +FT} are evaluated once on 1000 held-out test episodes with
+        deterministic actions. The difference +EIL − +FT is taken per seed and summarized with a 95% t-interval.</p>
+      <p class="small"><code>scripts/final_test.py</code>, <code>scripts/final_compare.py</code></p></div>
+  </div>
+
+  <h2>From takeovers to a penalty</h2>
+  <div class="timeline" aria-label="Intervention timeline">
+    <div class="tl-top"><span style="width:50%">Policy in control</span><span style="width:30%">Operator</span><span style="width:20%">Policy</span></div>
+    <div class="tl-bar"><span class="g" style="width:40%">G</span><span class="gb" style="width:10%">Ḡ</span><span class="i" style="width:30%">I</span><span class="g" style="width:20%">G</span></div>
+    <p class="small"><span class="chip g">G</span>good &nbsp; <span class="chip gb">Ḡ</span>bad: the last 20% of the
+      policy's steps before the takeover &nbsp; <span class="chip i">I</span>intervention</p>
+  </div>
+
+  <div class="two">
+    <figure>
+      <video data-src="figures/intervention_demo_5m700k.mp4" autoplay muted loop playsinline preload="metadata"
+             aria-label="A human operator taking over the policy"></video>
+      <figcaption>A human operator takes over the PPO-Comp policy (the header switches from <code>MODE: POLICY</code> to <code>MODE: HUMAN</code>).</figcaption>
+    </figure>
+    <div>
+      <p>Q<sub>θ</sub> learns to recognize actions like those in Ḡ. During fine-tuning, each step's reward r loses
+        β whenever Q flags the action:</p>
+      <div class="formula" data-tex="r' = r - \beta \cdot \mathbf{1}\left[\,Q_\theta(s,a) > B\,\right]">
+        r′ = r − β · <b>1</b>[ Q<sub>θ</sub>(s, a) &gt; B ]</div>
+      <p class="small">B is a threshold stored with the frozen Q. With β = 0 the reward is the base policy's reward,
+        unchanged.</p>
+    </div>
+  </div>
+
+  <details>
+    <summary>How β was chosen</summary>
+    <p>A Gaussian-process (Optuna) search over β on separate selection episodes, never the test episodes; the top 3
+      candidates were then re-run on new training seeds and one was picked: β* = 17.32 for PPO-Comp and β* = 0.84 for
+      PPO-Haz.</p>
+    <div data-tabs>
+      <div class="toggle">
+        <button data-tab="sweep-comp" aria-selected="true">PPO-Comp</button>
+        <button data-tab="sweep-haz">PPO-Haz</button>
+      </div>
+      <figure id="sweep-comp"><img src="results/final/ppo_5m700k_goal2/beta_sweep.png" loading="lazy"
+        alt="Beta sweep for PPO-Comp"></figure>
+      <figure id="sweep-haz" hidden><img src="results/final/ppo_5m_goal2_safe/beta_sweep.png" loading="lazy"
+        alt="Beta sweep for PPO-Haz"></figure>
+      <p class="small">Top panel: safe success on 500 selection episodes against β (log scale). Large markers are
+        trials (mean of 3 training seeds), the grey curve and band are the GP fit (mean ± 2 sd), green diamonds are
+        the confirmed top 3, the dashed blue line is β = 0 and the dotted line is the chosen β.</p>
+    </div>
+  </details>
+</main>
+
+<!-- FOOTER: keep identical in every page -->
+<footer class="foot">
+  <div class="wrap">Mariana Dutra Diniz Costa &middot; Projeto de Formatura 2026, Computer Engineering, Escola
+    Politécnica da USP &middot; <a href="https://github.com/mariddc/safety-va-rl">Code on GitHub</a></div>
+</footer>
+<!-- /FOOTER -->
+</body>
+</html>
