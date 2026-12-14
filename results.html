@@ -51,8 +51,7 @@
     <li class="pos"><strong>PPO-Comp became safer.</strong> The 95% interval of the mean difference, [+0.007, +0.070],
       lies entirely above 0, the project's rule for calling it an improvement.</li>
     <li><strong>PPO-Haz: no detectable difference.</strong> The interval [−0.004, +0.038] contains 0.</li>
-    <li><strong>Task success did not drop.</strong> For reaching the goal at all, the 95% interval of +EIL − +FT is
-      [−0.0388, +0.0344] for PPO-Comp and [−0.0165, +0.0355] for PPO-Haz; both contain 0. All policies reach the
+    <li><strong>Task success did not drop.</strong> All policies reach the
       goal in 95% to 99% of test episodes.</li>
   </ul>
 
@@ -73,7 +72,7 @@
 
   <h2>Conclusion</h2>
   <ul>
-    <li>An autonomous policy alone is not enough to stay safe in risky scenarios.</li>
+    <li>An autonomous policy alone, with safety restrictions encoded in its reward function, is not enough to stay safe in risky scenarios.</li>
     <li>Operator interventions can be fed back into the policy and make it safer.</li>
     <li>The effect is still modest, but it opens the way to more operators, repeated cycles of intervention and a
       layer that negotiates control between the human and the robot.</li>

@@ -88,25 +88,55 @@ a.card:hover { border-color: var(--purple); }
 .pipe { display: grid; gap: .75rem; }
 .phase { display: grid; grid-template-columns: 5.5rem 1fr; border-radius: 10px; padding: .75rem; }
 .phase > b { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; align-self: center; justify-self: center; font-size: 1.1rem; }
+.phase .body { min-width: 0; }
 .phase .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; }
+.p2 .steps { grid-template-columns: repeat(4, 1fr); }
+/* Phase 3 has two rows (fine-tune with beta* and with beta = 0) that meet in the paired comparison */
+.p3 .steps { grid-template-columns: repeat(4, 1fr); row-gap: .8rem;
+  grid-template-areas: "sel ft eil cmp" ". ref fte cmp"; }
+.a-sel { grid-area: sel; } .a-ft { grid-area: ft; } .a-ref { grid-area: ref; }
+.a-eil { grid-area: eil; } .a-fte { grid-area: fte; } .a-cmp { grid-area: cmp; }
 .p1 { background: #fbecec; } .p1 > b { color: var(--red); }
 .p2 { background: #ebeef9; } .p2 > b { color: var(--navy); }
 .p3 { background: #eaf4eb; } .p3 > b { color: var(--green); }
 .pipe button { position: relative; background: #fff; border: 2px solid var(--line); border-radius: 8px; padding: .6rem;
   text-align: center; line-height: 1.3; }
 .pipe button small { display: block; color: var(--muted); font-size: .8rem; margin-top: .2rem; }
-.pipe .steps button:not(:last-child)::after { content: "→"; position: absolute; right: -1.35rem; top: 50%;
+.p1 button.out { background: #f3cdc9; } .p2 button.out { background: #c9d5f0; } .p3 button.out { background: #c3e2c6; }
+.pipe button.out small { color: #444a5c; }
+.pipe .to::after { content: "→"; position: absolute; right: -1.35rem; top: 50%;
   transform: translateY(-50%); color: var(--muted); font-weight: 700; }
-.p1 button[aria-selected="true"] { border-color: var(--red); }
-.p2 button[aria-selected="true"] { border-color: var(--navy); }
-.p3 button[aria-selected="true"] { border-color: var(--green); }
-.pipe button[aria-selected="true"] { box-shadow: 0 3px 12px rgba(34, 48, 94, .18); }
-.step-info { margin-top: 1rem; border-left: 4px solid var(--purple); }
+.p1 .steps button:hover, .p1 button[aria-expanded="true"] { border-color: var(--red); }
+.p2 .steps button:hover, .p2 button[aria-expanded="true"] { border-color: var(--navy); }
+.p3 .steps button:hover, .p3 button[aria-expanded="true"] { border-color: var(--green); }
+.pipe button[aria-expanded="true"] { box-shadow: 0 3px 12px rgba(34, 48, 94, .18); }
+.handoff { text-align: center; font-size: .82rem; font-weight: 600; color: var(--muted); margin: -.3rem 0; }
+.phase details.more { margin: .9rem 0 0; padding: .6rem 1rem; font-size: .95rem; }
+.more h4 { color: var(--navy); font-size: 1rem; margin: 1.1rem 0 .3rem; }
+.more ul, .more ol { padding-left: 1.3rem; }
+.more li { margin: .3rem 0; }
+/* Step popover: placed under (or above) the clicked box by main.js; --arrow is the box's centre, --pc its phase color */
+.pop.ph1 { --pc: var(--red); } .pop.ph2 { --pc: var(--navy); } .pop.ph3 { --pc: var(--green); }
+.pop { position: absolute; z-index: 20; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--pc, var(--purple));
+  border-radius: 10px; padding: .8rem 2.2rem .7rem 1rem; font-size: .92rem; box-shadow: 0 10px 30px rgba(34, 48, 94, .22);
+  animation: pop-in .12s ease-out; }
+.pop::before { content: ""; position: absolute; left: var(--arrow, 50%); top: -11px; width: 12px; height: 12px;
+  background: var(--pc, var(--purple)); transform: translateX(-50%) rotate(45deg); z-index: -1; }
+.pop.up { border-top: 1px solid var(--line); border-bottom: 4px solid var(--pc, var(--purple)); }
+.pop.up::before { top: auto; bottom: -11px; }
+.pop h3 { font-size: 1rem; margin-bottom: .3rem; }
+.pop p { margin: .3rem 0; }
+.pop-x { position: absolute; top: .35rem; right: .45rem; border: 0; background: none; font-size: 1.3rem; line-height: 1;
+  color: var(--muted); cursor: pointer; padding: .2rem .4rem; }
+.pop-x:hover { color: var(--ink); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (max-width: 720px) {
   .phase { grid-template-columns: 1fr; }
   .phase > b { writing-mode: horizontal-tb; transform: none; margin-bottom: .5rem; }
-  .phase .steps { grid-template-columns: 1fr; gap: 1.4rem; }
-  .pipe .steps button:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -1.45rem; transform: translateX(50%); }
+  .phase .steps, .p2 .steps { grid-template-columns: 1fr; gap: 1.4rem; }
+  .p3 .steps { grid-template-columns: 1fr 1fr; gap: 1.4rem .8rem;
+    grid-template-areas: "sel ." "ft ref" "eil fte" "cmp cmp"; }
+  .pipe .to::after { content: "↓"; right: 50%; top: auto; bottom: -1.45rem; transform: translateX(50%); }
 }
 
 /* Intervention timeline */
@@ -119,7 +149,10 @@ a.card:hover { border-color: var(--purple); }
 .chip { display: inline-block; color: #fff; font-weight: 700; padding: 0 .4rem; border-radius: 4px; margin-right: .2rem; }
 
 .formula { font-size: 1.35rem; text-align: center; padding: 1rem; background: #fff; border: 1px solid var(--line);
-  border-radius: 10px; margin: 1rem 0; font-family: "Cambria Math", "STIX Two Math", Georgia, serif; }
+  border-radius: 10px; margin: 1rem 0; font-family: "Cambria Math", "STIX Two Math", Georgia, serif; overflow-x: auto; }
+.formula.sm { font-size: 1.05rem; padding: .5rem .8rem; }
+table.mini { font-size: .88rem; margin: .5rem 0; }
+table.mini th, table.mini td { padding: .35rem .6rem; }
 
 details { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1.1rem; margin: 1.5rem 0; }
 summary { cursor: pointer; font-weight: 600; color: var(--navy); }

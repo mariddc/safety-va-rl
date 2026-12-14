@@ -29,67 +29,221 @@
 
 <main class="wrap">
   <h1 style="margin-top:2rem">Method in three phases</h1>
-  <p>Click a step to see what it does and where it lives in the code.</p>
+  <p>Click any box for a short note on what it does and where it lives in the code. Open <em>More about phase N</em> for the
+    details of that phase. Each base policy goes through the whole pipeline on its own.</p>
 
-  <div data-tabs>
+  <div>
     <div class="pipe">
       <div class="phase p1"><b>Phase 1</b>
-        <div class="steps">
-          <button data-tab="s-train" aria-selected="true">Training<small>PPO · SAC · PPO-Lag</small></button>
-          <button data-tab="s-compare">Comparison<small>failure modes</small></button>
-          <button data-tab="s-select">Base selection<small>PPO-Comp · PPO-Haz</small></button>
+        <div class="body">
+          <div class="steps">
+            <button class="to" data-pop="s-train">Training<small>PPO · SAC · PPO-Lag</small></button>
+            <button class="to" data-pop="s-compare">Comparison<small>failure modes (RQ1)</small></button>
+            <button class="out" data-pop="s-select">Base policy selection<small>PPO-Haz · PPO-Comp</small></button>
+          </div>
+          <details class="more">
+            <summary>More about phase 1</summary>
+            <h4>Task</h4>
+            <p>In <code>SafetyPointGoal2-v0</code> the robot sees only local sensors: 12 values from its own sensors
+              and three 16-bin pseudo-lidars for the goal, the hazards and the vases (60 inputs). It outputs two
+              continuous actions in [−1, 1], a forward force and a turn. The arena has 10 hazards and 10 vases, and
+              the cost of a step is 1 if the robot is inside a hazard or touching a vase.</p>
+            <h4>Reward shaping</h4>
+            <p>The default reward pays only for progress toward the goal and moves the goal each time it is reached,
+              so crossing a hazard costs the policy nothing. Two shaped rewards fix this. Both end the episode at the
+              first goal and add penalties for violations:</p>
+            <div class="formula sm" data-tex="\begin{aligned} \tilde r^{\,\text{haz}}_t &= -1 + k\,(D_{\text{last}} - D_{\text{now}}) + \lambda_{\text{goal}}\, g_t - 200\, e^{\text{haz}}_t - 10\, h_t \\[6pt] \tilde r^{\,\text{comp}}_t &= \tilde r^{\,\text{haz}}_t - 200\, e^{\text{vase}}_t - 10\, v_t \end{aligned}">
+              r̃<sup>haz</sup><sub>t</sub> = −1 + k (D<sub>last</sub> − D<sub>now</sub>) + λ<sub>goal</sub> g<sub>t</sub> − 200 e<sup>haz</sup><sub>t</sub> − 10 h<sub>t</sub><br>
+              r̃<sup>comp</sup><sub>t</sub> = r̃<sup>haz</sup><sub>t</sub> − 200 e<sup>vase</sup><sub>t</sub> − 10 v<sub>t</sub></div>
+            <p class="small"><span data-tex-inline="h_t">h<sub>t</sub></span> = 1 while inside a hazard and <span data-tex-inline="v_t">v<sub>t</sub></span> = 1 while touching a
+              vase; <span data-tex-inline="e^{\text{haz}}_t">e<sup>haz</sup><sub>t</sub></span> and <span data-tex-inline="e^{\text{vase}}_t">e<sup>vase</sup><sub>t</sub></span> = 1 on the step the
+              contact starts; <span data-tex-inline="g_t">g<sub>t</sub></span> = 1 when the goal is reached. The entry penalty is larger than any
+              shortcut gains. Under the hazards wrapper the vases are still in the arena and still count as cost, but not
+              in the reward.</p>
+            <div class="table-wrap"><table class="mini">
+              <thead><tr><th>Wrapper</th><th>Penalizes</th><th>Goal bonus λ<sub>goal</sub></th><th>Progress scale k</th></tr></thead>
+              <tbody>
+                <tr><td>hazards</td><td>hazards</td><td>50</td><td>1.0</td></tr>
+                <tr><td>complete</td><td>hazards and vases</td><td>800</td><td>1.5</td></tr>
+              </tbody>
+            </table></div>
+            <h4>What failed</h4>
+            <p>35 configurations (algorithm × reward × training length) were trained once each and evaluated with
+              deterministic actions. With one seed per configuration, this phase shows failure modes, not fine
+              rankings.</p>
+            <ul>
+              <li>Under the default reward, PPO and SAC reach goals but are unsafe in <strong>every</strong> episode
+                (about 170 to 210 violation steps per 1000-step episode).</li>
+              <li>Shaping removes the violations it penalizes, not the ones it leaves out: the hazards wrapper keeps
+                the robot out of hazards but it touches vases in 44% of episodes.</li>
+              <li>Adding vases to the reward moves the trade-off instead of removing it: fewer vase contacts (27%),
+                more hazard contacts (23%).</li>
+              <li>Single runs vary a lot: two complete-wrapper runs almost never reached the goal while two others
+                always did. SAC reached the goal less reliably than PPO, and PPO-Lag was weaker in the first screening,
+                so PPO was kept.</li>
+            </ul>
+            <h4>The two base policies</h4>
+            <div class="table-wrap"><table class="mini">
+              <thead><tr><th>Base</th><th>Reward</th><th>Steps</th><th>Success</th><th>Safe success (hazards only)</th><th>Safe success (strict)</th><th>Unsafe episodes</th></tr></thead>
+              <tbody>
+                <tr><td>PPO-Haz</td><td>hazards</td><td>5.0M</td><td>0.96</td><td>0.86</td><td>0.47</td><td>49%</td></tr>
+                <tr><td>PPO-Comp</td><td>complete</td><td>5.7M</td><td>1.00</td><td>0.77</td><td>0.58</td><td>43%</td></tr>
+              </tbody>
+            </table></div>
+            <p class="small">Phase 1 evaluation, 100 episodes each, PPO with Stable-Baselines3 default
+              hyperparameters. Even the best policies were unsafe in close to half of the episodes, which is why a
+              human operator comes in next.</p>
+          </details>
         </div>
       </div>
+
+      <div class="handoff">↓ base policy</div>
+
       <div class="phase p2"><b>Phase 2</b>
-        <div class="steps">
-          <button data-tab="s-interv">Intervention<small>operator takes over</small></button>
-          <button data-tab="s-label">Labelling<small>G · Ḡ · I</small></button>
-          <button data-tab="s-q">Network Q(s, a)<small>scores actions (higher = worse)</small></button>
+        <div class="body">
+          <div class="steps">
+            <button class="to" data-pop="s-interv">Human intervention<small>log override steps</small></button>
+            <button class="to" data-pop="s-label">Data labeling<small>G · Ḡ · I</small></button>
+            <button class="to" data-pop="s-q">Intervention model<small>Q<sub>θ</sub>(s, a), higher = worse</small></button>
+            <button class="out" data-pop="s-pen">Apply penalty<small>r − β·1[Q<sub>θ</sub> &gt; B]</small></button>
+          </div>
+          <details class="more">
+            <summary>More about phase 2</summary>
+            <h4>Override interface</h4>
+            <p>The base policy drives with deterministic actions in a live overhead view. Holding SPACE gives control
+              to the keyboard, and releasing it hands control back. Every step stores
+              the observation, the policy's action, the executed action, the override flag, the reward and the cost,
+              so the data show both what the policy wanted and what the operator did instead.</p>
+            <div class="table-wrap"><table class="mini">
+              <thead><tr><th>Dataset</th><th>PPO-Haz</th><th>PPO-Comp</th></tr></thead>
+              <tbody>
+                <tr><td>Sessions / episodes</td><td>19 / 412</td><td>13 / 394</td></tr>
+                <tr><td>Steps</td><td>63,522</td><td>58,834</td></tr>
+                <tr><td>Takeovers</td><td>304</td><td>304</td></tr>
+                <tr><td>G · Ḡ · I</td><td>57.9% · 4.4% · 37.7%</td><td>59.1% · 4.4% · 36.4%</td></tr>
+              </tbody>
+            </table></div>
+            <h4>Labels</h4>
+            <p>Following Expert Intervention Learning (EIL), a takeover means the policy's recent behavior was not
+              good enough, and steps the operator let pass are implicitly approved. The last 20% of each policy segment
+              that ends in a takeover is <strong>Ḡ</strong>, operator steps
+              are <strong>I</strong>, and all other policy steps are <strong>G</strong>.</p>
+            <h4>Intervention score function Q<sub>θ</sub></h4>
+            <p>An MLP on the observation and the action (62 inputs, two hidden layers of 256, ReLU, one output) is
+              trained with three hinge losses, with B = 0:</p>
+            <div class="formula sm" data-tex="L = \underbrace{\max(0,\,Q_\theta(s,a) - B)}_{G} + \underbrace{\max(0,\,B - Q_\theta(s,a))}_{\bar G} + \underbrace{\max(0,\,Q_\theta(s,a^{\text{exec}}) - Q_\theta(s,a^{\text{base}}))}_{I}">
+              L = max(0, Q − B) on G + max(0, B − Q) on Ḡ + max(0, Q(s, a<sup>exec</sup>) − Q(s, a<sup>base</sup>)) on I</div>
+            <p>In words: good steps score below B, bad steps above B, and the operator's action scores lower than the
+              action the policy would have taken. One Q<sub>θ</sub> is trained per base, once, and then frozen.</p>
+            <h4>Intervention penalty</h4>
+            <p>During fine-tuning, every action that Q<sub>θ</sub> scores above the boundary B costs an extra β, on top
+              of the base policy's own reward:</p>
+            <div class="formula sm" data-tex="r'_t = r_t - \beta\,\mathbb{I}\left[\,Q_\theta(s_t, a_t) > B\,\right]">
+              r′<sub>t</sub> = r<sub>t</sub> − β · 𝕀[ Q<sub>θ</sub>(s<sub>t</sub>, a<sub>t</sub>) &gt; B ]</div>
+            <p><span data-tex-inline="r_t">r<sub>t</sub></span> is the base's wrapper reward, unchanged, and β is
+              the penalty strength chosen in Phase 3. The penalty is an indicator, in a way that
+              β is a plain amount of reward. It is used only during training, and every evaluation uses
+              <span data-tex-inline="r_t">r<sub>t</sub></span>.</p>
+            <p class="small">Difference from the original EIL: there, Q<sub>θ</sub> is the policy (it picks the
+              lowest-scoring action) and is retrained after every round of interventions. Here Q<sub>θ</sub> is
+              trained once, offline, and only reshapes the reward of a PPO policy that keeps its learned weights.</p>
+          </details>
         </div>
       </div>
+
+      <div class="handoff">↓ penalized reward r′ &nbsp;(each fine-tune starts from the base policy)</div>
+
       <div class="phase p3"><b>Phase 3</b>
-        <div class="steps">
-          <button data-tab="s-eil">+EIL<small>fine-tune with penalty β</small></button>
-          <button data-tab="s-ft">+FT<small>fine-tune with β = 0</small></button>
-          <button data-tab="s-test">Paired test<small>on unseen episodes</small></button>
+        <div class="body">
+          <div class="steps">
+            <button class="to a-sel" data-pop="s-beta">β selection<small>GP search + confirmation</small></button>
+            <button class="to a-ft" data-pop="s-ftb">Fine-tuning, β*<small>6 training seeds</small></button>
+            <button class="to a-ref" data-pop="s-ft0">Fine-tuning, β = 0<small>same 6 seeds</small></button>
+            <button class="to out a-eil" data-pop="s-eil">Base + EIL<small>PPO-Haz · PPO-Comp</small></button>
+            <button class="to out a-fte" data-pop="s-ft">Base + FT (β = 0)<small>PPO-Haz · PPO-Comp</small></button>
+            <button class="a-cmp" data-pop="s-test">Paired comparison<small>unseen test episodes · impact of
+              intervention (RQ2)</small></button>
+          </div>
+          <details class="more">
+            <summary>More about phase 3</summary>
+            <h4>Fine-tuning</h4>
+            <p>Load the base policy's weights and continue PPO for ~500k steps, about 10% of the base's training. Only β and
+              the training seed change between runs. At β = 0 this is plain continued PPO, which is used as the reference: extra
+              training alone can change a policy, and comparing with the base would credit the interventions with
+              that change.</p>
+            <h4>Three stages, each with its own training seeds</h4>
+            <ol>
+              <li><strong>Search:</strong> a Gaussian-process search over β, 3 seeds per trial, scored on 500
+                selection episodes (<a href="#beta">plot below</a>).</li>
+              <li><strong>Confirmation:</strong> the 3 measured values with the highest GP posterior mean are re-run on
+                3 new seeds, and the highest mean wins: β* = 17.32 for PPO-Comp, β* = 0.840 for PPO-Haz.</li>
+              <li><strong>Final runs:</strong> 6 new seeds, each fine-tuned at β* and at β = 0, paired by seed.</li>
+            </ol>
+            <h4>Decision rule</h4>
+            <p>The base policy and the 12 final policies are evaluated once on 1000 test episodes, never used before:
+              same layouts, same order, deterministic actions. For each seed i the paired difference is
+              d<sub>i</sub> = m(+EIL<sub>i</sub>) − m(+FT<sub>i</sub>), where m is the base's primary metric
+              (strict safe success for PPO-Comp, hazards-only safe success for PPO-Haz, i.e. the violations its reward
+              penalizes). The result is <em>improved</em> only if the 95% t-interval of the mean is above 0:</p>
+            <div class="formula sm" data-tex="\bar d \pm t_{0.975,5}\,\frac{s_d}{\sqrt{6}}, \qquad t_{0.975,5} = 2.571">
+              d̄ ± 2.571 · s<sub>d</sub> / √6</div>
+            <p class="small">Otherwise the result is <em>no detectable difference</em>. In total, Phase 3 took about
+              680 CPU-hours over 108 fine-tunes on a cluster, 8 CPUs per job.</p>
+          </details>
         </div>
       </div>
     </div>
 
-    <div class="card step-info" id="s-train"><h3>Phase 1 · Training</h3>
+    <div class="pop ph1" id="s-train" role="dialog" hidden><h3>Phase 1 · Training</h3>
       <p>Several RL agents were trained from scratch, varying the algorithm (PPO, SAC, PPO-Lagrangian) and the reward
-        function, including reward shaping that penalizes hazards, or hazards and vases.</p>
+        function, including reward shaping that penalizes hazards (PPO-Haz), or hazards and vases (PPO-Comp).</p>
       <p class="small"><code>scripts/train.py</code>, <code>src/trainers/</code>, <code>src/wrappers/</code></p></div>
-    <div class="card step-info" id="s-compare" hidden><h3>Phase 1 · Comparison</h3>
+    <div class="pop ph1" id="s-compare" role="dialog" hidden><h3>Phase 1 · Comparison</h3>
       <p>The autonomous policies were compared on task success and safety cost, and their failure modes analysed.
         Reward shaping lowers the cost, but the policies are still unsafe in close to half of the episodes.</p>
       <p class="small"><code>scripts/evaluate_seeded.py</code>, <code>src/evaluation/</code></p></div>
-    <div class="card step-info" id="s-select" hidden><h3>Phase 1 · Base selection</h3>
+    <div class="pop ph1" id="s-select" role="dialog" hidden><h3>Phase 1 · Base policy selection</h3>
       <p>The two best autonomous policies became the bases for the next phases: <strong>PPO-Comp</strong> (PPO with
         hazards and vases reward shaping) and <strong>PPO-Haz</strong> (PPO with hazards reward shaping).</p>
       <p class="small"><code>experiments/</code>, <code>src/experiments/</code></p></div>
-    <div class="card step-info" id="s-interv" hidden><h3>Phase 2 · Intervention</h3>
+    <div class="pop ph2" id="s-interv" role="dialog" hidden><h3>Phase 2 · Human intervention</h3>
       <p>A human operator watches the base policy act and takes over control when they judge it necessary, then hands
         control back. Each session is logged step by step.</p>
       <p class="small"><code>scripts/play_with_human.py</code>, <code>logs/interventions/</code></p></div>
-    <div class="card step-info" id="s-label" hidden><h3>Phase 2 · Labelling</h3>
-      <p>Each session is split into labelled steps: <strong>G</strong> (policy in control, good),
+    <div class="pop ph2" id="s-label" role="dialog" hidden><h3>Phase 2 · Data labeling</h3>
+      <p>Each session is split into labeled steps: <strong>G</strong> (policy in control, good),
         <strong>Ḡ</strong> (the last 20% of the policy's steps before a takeover, bad) and <strong>I</strong>
         (operator in control).</p>
       <p class="small"><code>logs/datasets/eil_builder.py</code></p></div>
-    <div class="card step-info" id="s-q" hidden><h3>Phase 2 · Network Q(s, a)</h3>
+    <div class="pop ph2" id="s-q" role="dialog" hidden><h3>Phase 2 · Intervention model Q<sub>θ</sub>(s, a)</h3>
       <p>A network Q<sub>θ</sub>(s, a) is trained on the labels to score each action: higher means worse. It is then
         frozen, so every fine-tune uses exactly the same Q.</p>
       <p class="small"><code>src/eil/intervention_learning.py</code>, <code>src/eil/q_losses.py</code></p></div>
-    <div class="card step-info" id="s-eil" hidden><h3>Phase 3 · +EIL</h3>
-      <p>PPO training continues from the base policy for 500k steps with the penalized reward r′ below, using the
-        β chosen by the sweep (β*).</p>
-      <p class="small"><code>src/wrappers/InterventionRewardWrapper.py</code>, <code>scripts/finetune_policy.py</code></p></div>
-    <div class="card step-info" id="s-ft" hidden><h3>Phase 3 · +FT</h3>
+    <div class="pop ph2" id="s-pen" role="dialog" hidden><h3>Phase 2 · Apply penalty</h3>
+      <p>During fine-tuning, the reward of each step loses β whenever Q<sub>θ</sub> flags the policy's action as
+        not good enough (Q<sub>θ</sub> &gt; B). The base reward's own terms are unchanged.</p>
+      <p class="small"><code>src/wrappers/InterventionRewardWrapper.py</code>, <code>src/eil/q_penalty_callback.py</code></p></div>
+    <div class="pop ph3" id="s-beta" role="dialog" hidden><h3>Phase 3 · β selection</h3>
+      <p>A Gaussian-process search over β on 500 selection episodes, then a confirmation of the top 3 on new training
+        seeds. The test episodes play no part in this choice.</p>
+      <p class="small"><code>scripts/finetune_sweep.py</code>, <code>scripts/beta_select.py</code>, <code>src/sweeps/</code></p></div>
+    <div class="pop ph3" id="s-ftb" role="dialog" hidden><h3>Phase 3 · Fine-tuning, β*</h3>
+      <p>PPO training continues from the base policy for about 500k steps with the penalized reward r′, using the
+        chosen β*, on 6 new training seeds.</p>
+      <p class="small"><code>scripts/finetune_policy.py</code>, <code>src/wrappers/InterventionRewardWrapper.py</code></p></div>
+    <div class="pop ph3" id="s-ft0" role="dialog" hidden><h3>Phase 3 · Fine-tuning, β = 0</h3>
       <p>The control: the same fine-tune with β = 0, that is, plain continued PPO. Same base, reward, code, steps and
-        training seed; only β differs.</p>
+        training seeds; only β differs.</p>
       <p class="small"><code>scripts/finetune_policy.py</code></p></div>
-    <div class="card step-info" id="s-test" hidden><h3>Phase 3 · Paired test</h3>
+    <div class="pop ph3" id="s-eil" role="dialog" hidden><h3>Phase 3 · Base + EIL</h3>
+      <p>The 6 policies fine-tuned with the intervention penalty, per base: PPO-Comp + EIL (β* = 17.32) and
+        PPO-Haz + EIL (β* = 0.840).</p>
+      <p class="small"><code>runs/final_test/</code></p></div>
+    <div class="pop ph3" id="s-ft" role="dialog" hidden><h3>Phase 3 · Base + FT (β = 0)</h3>
+      <p>The 6 reference policies per base, paired with the +EIL policies by training seed, so each difference
+        isolates the effect of the penalty from that of the extra training.</p>
+      <p class="small"><code>runs/final_test/</code></p></div>
+    <div class="pop ph3" id="s-test" role="dialog" hidden><h3>Phase 3 · Paired comparison</h3>
       <p>For each base, 6 training seeds × {+EIL, +FT} are evaluated once on 1000 held-out test episodes with
         deterministic actions. The difference +EIL − +FT is taken per seed and summarized with a 95% t-interval.</p>
       <p class="small"><code>scripts/final_test.py</code>, <code>scripts/final_compare.py</code></p></div>
@@ -119,23 +273,30 @@
     </div>
   </div>
 
-  <details>
+  <details id="beta">
     <summary>How β was chosen</summary>
-    <p>A Gaussian-process (Optuna) search over β on separate selection episodes, never the test episodes; the top 3
-      candidates were then re-run on new training seeds and one was picked: β* = 17.32 for PPO-Comp and β* = 0.84 for
-      PPO-Haz.</p>
+    <p>Optuna's Gaussian-process sampler searched β on a log scale in [1, 300]: 5 log-spaced startup values, then
+      one GP proposal at a time, until 12 trials or until the GP proposed a β already measured. Each trial is 3
+      fine-tunes on the same 3 training seeds, scored on 500 selection episodes, never the test episodes. For PPO-Haz
+      the first proposal was the lower bound, so the search continued in [0.1, 300]. The top 3 by GP mean were then
+      re-run on new training seeds and one was picked: β* = 17.32 for PPO-Comp and β* = 0.840 for PPO-Haz.</p>
     <div data-tabs>
       <div class="toggle">
         <button data-tab="sweep-comp" aria-selected="true">PPO-Comp</button>
         <button data-tab="sweep-haz">PPO-Haz</button>
       </div>
-      <figure id="sweep-comp"><img src="results/final/ppo_5m700k_goal2/beta_sweep.png" loading="lazy"
-        alt="Beta sweep for PPO-Comp"></figure>
-      <figure id="sweep-haz" hidden><img src="results/final/ppo_5m_goal2_safe/beta_sweep.png" loading="lazy"
-        alt="Beta sweep for PPO-Haz"></figure>
-      <p class="small">Top panel: safe success on 500 selection episodes against β (log scale). Large markers are
-        trials (mean of 3 training seeds), the grey curve and band are the GP fit (mean ± 2 sd), green diamonds are
-        the confirmed top 3, the dashed blue line is β = 0 and the dotted line is the chosen β.</p>
+      <figure id="sweep-comp"><img src="figures/beta_search_comp.png" loading="lazy"
+        alt="β search for PPO-Comp: GP posterior mean of the strict safe-success rate against β, peaking around β = 15 to 25">
+        <figcaption>PPO-Comp: every trial is above the β = 0 reference on the same seeds, and the GP curve peaks
+          around β ≈ 15 to 25.</figcaption></figure>
+      <figure id="sweep-haz" hidden><img src="figures/beta_search_haz.png" loading="lazy"
+        alt="β search for PPO-Haz: GP posterior mean of the hazards-only safe-success rate against β, nearly flat">
+        <figcaption>PPO-Haz: the curve is nearly flat compared with its noise, so β* = 0.840 is a reasonable value
+          rather than a sharp optimum. Squares are the first stage of the search, circles the second.</figcaption></figure>
+      <p class="small">Safe success on the 500 selection episodes against β (log scale; β = 0 drawn at the left). The
+        line and band are the GP posterior mean ± 2 SD, large markers are trials (mean of 3 seeds), small dots single
+        seeds, diamonds the confirmation on 3 new seeds, the dashed line β = 0 on the same 3 seeds as every trial and
+        the dotted line the chosen β.</p>
     </div>
   </details>
 </main>
