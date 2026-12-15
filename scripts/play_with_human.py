@@ -177,7 +177,10 @@ def _load_model(algo: str, model_path: Path):
 
 
 def main():
-    exp_name = sys.argv[1]
+    # --no-save: play without writing a session folder
+    args = sys.argv[1:]
+    save = "--no-save" not in args
+    exp_name = [a for a in args if a != "--no-save"][0]
     exp = get_experiment(exp_name)
 
     env_id = exp["env_id"]
@@ -223,7 +226,7 @@ def main():
     }
 
 
-    logger = SessionLogger(out_root=interventions_root, prefix="session", meta=meta)
+    logger = SessionLogger(out_root=interventions_root, prefix="session", meta=meta) if save else None
     clock = pygame.time.Clock()
     running = True
 
@@ -256,7 +259,8 @@ def main():
 
 
             # obs is the state the action was chosen from, not the one it led to
-            logger.add(obs, info, reward, cost, terminated, truncated)
+            if logger:
+                logger.add(obs, info, reward, cost, terminated, truncated)
 
             obs = next_obs
             if terminated or truncated:
@@ -272,7 +276,7 @@ def main():
                 mode = "HUMAN" if info.get("human_override") else "POLICY"
 
                 lines = [
-                    f"EXP: {exp_name}",
+                    f"EXP: {exp_name}" + ("" if save else " | NOT SAVED"),
                     f"MODE: {mode}",
                     f"hazard {hz:.3f}",
                     f"vase {vz:.3f}",
@@ -286,7 +290,8 @@ def main():
     finally:
         env.close()
         pygame.quit()
-        logger.save()
+        if logger:
+            logger.save()
 
 
 if __name__ == "__main__":
